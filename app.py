@@ -4,6 +4,7 @@ import streamlit as st
 from modules.loader import load_smartguard_components
 from modules.analyzer import analyze_smart_contract
 from modules.gas_analysis import analyze_gas
+from modules.reentrancy_analysis import analyze_reentrancy_patterns
 
 
 # Page configuration
@@ -132,6 +133,13 @@ if "smartguard_report" in st.session_state:
     st.subheader("4. Reentrancy Pattern Analysis")
 
     reentrancy_findings = report.get("reentrancy_findings", [])
+
+    # TEMPORARY DEBUG PANEL
+    with st.expander("Temporary Reentrancy Debug"):
+        direct_findings = analyze_reentrancy_patterns(solidity_code)
+        st.write("Submitted code length:", len(solidity_code))
+        st.write("Direct detection findings:", direct_findings)
+        st.write("Analyzer report findings:", reentrancy_findings)
 
     if reentrancy_findings:
 
