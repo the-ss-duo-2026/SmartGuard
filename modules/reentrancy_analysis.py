@@ -1,18 +1,19 @@
+
 import re
 
 
 def analyze_reentrancy_patterns(solidity_code):
     """
-    Basic pattern-based reentrancy analysis.
+    Heuristic reentrancy pattern analysis.
 
-    Flags functions where an external call appears before
-    a subsequent state update.
+    Flags external calls followed by possible state updates
+    within the same Solidity function.
 
-    This is a heuristic warning, not a security proof.
+    This is not a complete security analysis.
     """
 
-    lines = solidity_code.splitlines()
     findings = []
+    lines = solidity_code.splitlines()
 
     function_pattern = re.compile(
         r"\bfunction\s+(\w+)\s*\("
@@ -23,31 +24,63 @@ def analyze_reentrancy_patterns(solidity_code):
     )
 
     state_pattern = re.compile(
-        r"\b(?:delete\s+\w+|\w+(?:\[[^]]+\])?\s*(?:=|\+=|-=|\*=|/=))"
+        r"\b(?:delete\s+\w+|\w+(?:\[[^\]]+\])?\s*(?:=|\+=|-=|\*=|/=))"
     )
 
-    current_function = None
-    function_start = 0
-    function_lines = []
+    def remove_comments_and_strings(line):
+        line = re.sub(r"//.*", "", line)
+        line = re.sub(r'"(?:\\.|[^"\\])*"', '""', line)
+        line = re.sub(r"'(?:\\.|[^'\\])*'", "''", line)
+        return line
 
-    def inspect_function(name, start, body):
+    def extract_functions():
+        functions = []
+        current = None
+        brace_depth = 0
+
+        for index, line in enumerate(lines):
+            clean = remove_comments_and_strings(line)
+
+            if current is None:
+                match = function_pattern.search(clean)
+
+                if match:
+                    current = {
+                        "name": match.group(1),
+                        "start": index + 1,
+                        "body": []
+                    }
+
+                    brace_depth = 0
+
+            if current is not None:
+                current["body"].append((index + 1, clean))
+
+                brace_depth += clean.count("{")
+                brace_depth -= clean.count("}")
+
+                if brace_depth == 0 and "{" in "".join(
+                    item[1] for item in current["body"]
+                ):
+                    functions.append(current)
+                    current = None
+
+        return functions
+
+    for function in extract_functions():
         external_calls = []
         state_updates = []
 
-        for offset, line in enumerate(body):
-            line_number = start + offset
-            clean_line = line.strip()
+        for line_number, code in function["body"]:
 
-            if not clean_line or clean_line.startswith("//"):
-                continue
+            if call_pattern.search(code):
+                external_calls.append((line_number, code.strip()))
 
-            if call_pattern.search(clean_line):
-                external_calls.append((line_number, clean_line))
-
-            if state_pattern.search(clean_line):
-                state_updates.append((line_number, clean_line))
+            if state_pattern.search(code):
+                state_updates.append((line_number, code.strip()))
 
         for call_line, call_code in external_calls:
+
             later_updates = [
                 (number, code)
                 for number, code in state_updates
@@ -56,7 +89,7 @@ def analyze_reentrancy_patterns(solidity_code):
 
             if later_updates:
                 findings.append({
-                    "function": name,
+                    "function": function["name"],
                     "call_line": call_line,
                     "call_code": call_code,
                     "later_state_updates": later_updates,
@@ -66,30 +99,5 @@ def analyze_reentrancy_patterns(solidity_code):
                         "state update. Review for reentrancy."
                     )
                 })
-
-    for index, line in enumerate(lines):
-        match = function_pattern.search(line)
-
-        if match:
-            if current_function is not None:
-                inspect_function(
-                    current_function,
-                    function_start,
-                    function_lines
-                )
-
-            current_function = match.group(1)
-            function_start = index + 1
-            function_lines = [line]
-
-        elif current_function is not None:
-            function_lines.append(line)
-
-    if current_function is not None:
-        inspect_function(
-            current_function,
-            function_start,
-            function_lines
-        )
 
     return findings
