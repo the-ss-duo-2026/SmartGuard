@@ -1,4 +1,3 @@
-
 from modules.detection import detect_vulnerability
 from modules.classification import classify_vulnerabilities
 from modules.localization import localize_vulnerable_lines
@@ -6,18 +5,19 @@ from modules.security_features import extract_security_features
 from modules.rag import retrieve_security_guidance
 from modules.review import generate_review_warnings
 from modules.reentrancy_analysis import analyze_reentrancy_patterns
+from modules.static_analysis import run_slither_analysis
 
 
 def analyze_smart_contract(solidity_code, components, top_n=10):
 
-    # 1. Vulnerability Detection
+    # 1. ML Vulnerability Detection
     detection = detect_vulnerability(
         solidity_code,
         components["detection_model"],
         components["detection_vectorizer"]
     )
 
-    # 2. Vulnerability Classification
+    # 2. ML Vulnerability Classification
     classification = classify_vulnerabilities(
         solidity_code,
         components["classification_model"],
@@ -45,7 +45,10 @@ def analyze_smart_contract(solidity_code, components, top_n=10):
         solidity_code
     )
 
-    # 5. RAG-based Security Recommendations
+    # 5. Slither Static Analysis
+    static_analysis = run_slither_analysis(solidity_code)
+
+    # 6. RAG Recommendations
     rag_recommendations = []
 
     for category in detected_categories:
@@ -60,17 +63,18 @@ def analyze_smart_contract(solidity_code, components, top_n=10):
         if guidance and guidance[0]["similarity"] >= 0.05:
             rag_recommendations.extend(guidance)
 
-    # 6. Combine results
+    # 7. Combine Results
     report = {
         "detection": detection,
         "classification": classification,
         "detected_categories": detected_categories,
         "localization": localization,
         "reentrancy_findings": reentrancy_findings,
+        "static_analysis": static_analysis,
         "rag_recommendations": rag_recommendations
     }
 
-    # 7. Generate review warnings
+    # 8. Review Warnings
     report["review_warnings"] = generate_review_warnings(report)
 
     return report

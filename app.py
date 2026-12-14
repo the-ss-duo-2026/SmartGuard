@@ -186,8 +186,107 @@ if "smartguard_report" in st.session_state:
         "is vulnerable or secure. It does not cover every form of reentrancy."
     )
 
-    # 5. RAG Security Recommendations
-    st.subheader("5. RAG Security Recommendations")
+    # 5. Slither Static Analysis
+    st.subheader("5. Slither Static Analysis")
+
+    static_analysis = report.get("static_analysis", {})
+
+    if not static_analysis.get("available", False):
+
+        st.warning(
+            "Slither is unavailable. Static analysis could not be performed."
+        )
+
+        for error in static_analysis.get("errors", []):
+            st.caption(error)
+
+    elif not static_analysis.get("success", False):
+
+        st.error("Slither analysis could not be completed.")
+
+        for error in static_analysis.get("errors", []):
+            st.caption(error)
+
+    else:
+
+        st.success("Slither analysis completed successfully.")
+
+        summary = static_analysis.get("summary", {})
+        findings = static_analysis.get("findings", [])
+
+        high_findings = [
+            finding for finding in findings
+            if finding.get("impact", "").lower() == "high"
+        ]
+
+        medium_findings = [
+            finding for finding in findings
+            if finding.get("impact", "").lower() == "medium"
+        ]
+
+        col1, col2, col3 = st.columns(3)
+
+        col1.metric(
+            "Total Findings",
+            summary.get("total_findings", len(findings))
+        )
+
+        col2.metric("High-Impact Findings", len(high_findings))
+
+        col3.metric("Medium-Impact Findings", len(medium_findings))
+
+        if findings:
+
+            for finding in findings:
+
+                impact = finding.get("impact", "Unknown")
+                check = finding.get("check", "Unknown")
+
+                with st.expander(
+                    f"{impact.upper()} — {check}"
+                ):
+
+                    st.write("Detector:", check)
+                    st.write("Impact:", impact)
+                    st.write(
+                        "Confidence:",
+                        finding.get("confidence", "Unknown")
+                    )
+
+                    st.write(
+                        "Relevant Solidity Lines:",
+                        finding.get("lines", [])
+                    )
+
+                    st.write("Description:")
+                    st.write(
+                        finding.get(
+                            "description",
+                            "No description available."
+                        )
+                    )
+
+                    if impact.lower() in ["high", "medium"]:
+                        st.warning(
+                            "Potential security risk. Manual verification "
+                            "is required before treating this as a vulnerability."
+                        )
+
+        else:
+
+            st.info("Slither did not report any findings.")
+
+        for error in static_analysis.get("errors", []):
+            st.caption(error)
+
+    st.caption(
+        "Slither is a static analysis tool. Its findings require "
+        "manual verification and do not automatically prove exploitability."
+    )
+
+
+    # 6. RAG Security Recommendations
+    st.subheader("6. RAG Security Recommendations")
 
     if report["rag_recommendations"]:
 
@@ -217,7 +316,7 @@ if "smartguard_report" in st.session_state:
         st.info("No RAG recommendations were retrieved.")
 
     # 6. Review Warnings
-    st.subheader("6. Review Warnings")
+    st.subheader("7. Review Warnings")
 
     for warning in report["review_warnings"]:
         st.warning(warning)
@@ -229,11 +328,34 @@ if "smartguard_report" in st.session_state:
     )
 
 
+
+else:
+    st.divider()
+    st.header("📊 Analysis Results")
+    st.info(
+        "Upload a Solidity contract or paste your code above, "
+        "then click Analyze Contract to populate these sections."
+    )
+
+    placeholder_sections = [
+        "1. Vulnerability Detection",
+        "2. Vulnerability Classification",
+        "3. Vulnerable Line Localization",
+        "4. Reentrancy Pattern Analysis",
+        "5. Slither Static Analysis",
+        "6. RAG Security Recommendations",
+        "7. Review Warnings"
+    ]
+
+    for section in placeholder_sections:
+        st.subheader(section)
+        st.caption("Analysis results will appear here after you analyze a contract.")
+
 # SMARTGUARD GAS ANALYSIS SECTION
 
 st.divider()
 
-st.subheader("7. Smart Contract Gas Analysis")
+st.subheader("8. Smart Contract Gas Analysis")
 
 st.write(
     "Compile and deploy your Solidity contract on a local test blockchain "
@@ -314,11 +436,11 @@ if "smartguard_gas_report" in st.session_state:
 
 
 # ============================================================
-# 8. BEFORE VS AFTER SECURITY AND GAS COMPARISON
+# 9. BEFORE VS AFTER SECURITY AND GAS COMPARISON
 # ============================================================
 
 st.divider()
-st.subheader("8. Before vs After Comparison")
+st.subheader("9. Before vs After Comparison")
 
 st.write(
     "Compare an original Solidity contract with its corrected version "

@@ -8,3 +8,4 @@ py-solc-x==2.1.0
 web3==8.0.0
 eth-tester[py-evm]==0.14.0b1
 py-evm==0.12.1b1
+slither-analyzer==0.11.6
