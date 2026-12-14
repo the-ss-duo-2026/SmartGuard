@@ -1,0 +1,17 @@
+{
+    "detection_threshold": 0.5,
+    "classification_threshold": 0.5,
+    "cavloc_threshold": 0.47492132,
+    "localization_features": 40013,
+    "security_indicators": 13,
+    "vulnerability_categories": [
+        "access_control",
+        "arithmetic",
+        "bad_randomness",
+        "denial_service",
+        "front_running",
+        "reentrancy",
+        "time_manipulation",
+        "unchecked_low_calls"
+    ]
+}

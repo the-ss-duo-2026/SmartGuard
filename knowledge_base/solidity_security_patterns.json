@@ -1,0 +1,114 @@
+[
+    {
+        "id": "SG001",
+        "category": "reentrancy",
+        "title": "Reentrancy Protection",
+        "description": "Reentrancy occurs when an external call allows another contract to re-enter a function before the original execution completes.",
+        "warning_signs": [
+            "External call before state update",
+            "Use of call with value",
+            "State changes after external interaction"
+        ],
+        "secure_pattern": "Checks-Effects-Interactions: validate conditions, update contract state, and only then make external calls.",
+        "remediation": "Update the user's balance to zero before transferring funds. Consider using a reentrancy guard where appropriate.",
+        "example": "Set balances[msg.sender] = 0 before executing the external call."
+    },
+    {
+        "id": "SG002",
+        "category": "access_control",
+        "title": "Access Control Protection",
+        "description": "Missing or incorrect access restrictions can allow unauthorized users to execute sensitive functions.",
+        "warning_signs": [
+            "Sensitive functions without authorization checks",
+            "Unrestricted ownership changes",
+            "Missing role validation"
+        ],
+        "secure_pattern": "Use explicit access modifiers and role-based authorization.",
+        "remediation": "Restrict sensitive operations using appropriate onlyOwner or role-based checks.",
+        "example": "function withdraw() external onlyOwner { ... }"
+    },
+    {
+        "id": "SG003",
+        "category": "arithmetic",
+        "title": "Arithmetic Safety",
+        "description": "Incorrect arithmetic operations can cause overflow, underflow, or unexpected calculations.",
+        "warning_signs": [
+            "Unchecked arithmetic",
+            "Unsafe type conversions",
+            "Incorrect boundary conditions"
+        ],
+        "secure_pattern": "Use Solidity 0.8 or later checked arithmetic where suitable and validate boundary conditions.",
+        "remediation": "Review arithmetic expressions, input ranges, and any use of unchecked blocks.",
+        "example": "uint256 total = amount + fee;"
+    },
+    {
+        "id": "SG004",
+        "category": "bad_randomness",
+        "title": "Secure Randomness",
+        "description": "Block properties such as block.timestamp and blockhash are not suitable as secure randomness sources.",
+        "warning_signs": [
+            "Random values derived from block.timestamp",
+            "Random values derived from blockhash",
+            "Predictable pseudo-random calculations"
+        ],
+        "secure_pattern": "Use a suitable verifiable randomness solution for applications requiring unpredictable values.",
+        "remediation": "Replace predictable on-chain randomness with an appropriate verifiable randomness mechanism.",
+        "example": "Use a verifiable random number provider."
+    },
+    {
+        "id": "SG005",
+        "category": "denial_service",
+        "title": "Denial of Service Protection",
+        "description": "A contract may become unable to complete operations because of unbounded loops or external dependencies.",
+        "warning_signs": [
+            "Unbounded loops",
+            "External calls inside loops",
+            "Operations depending on many users"
+        ],
+        "secure_pattern": "Keep operations bounded and avoid making critical execution depend on untrusted external calls.",
+        "remediation": "Introduce pagination, bounded processing, or pull-payment patterns where appropriate.",
+        "example": "Process users in manageable batches."
+    },
+    {
+        "id": "SG006",
+        "category": "front_running",
+        "title": "Front-Running Protection",
+        "description": "Transactions may be observed before execution and exploited by other participants.",
+        "warning_signs": [
+            "Sensitive public transaction parameters",
+            "Price-sensitive operations",
+            "Transactions without slippage protection"
+        ],
+        "secure_pattern": "Use commit-reveal schemes or suitable transaction protections where appropriate.",
+        "remediation": "Add appropriate slippage limits, deadlines, or commit-reveal mechanisms depending on the application.",
+        "example": "Require the executed price to remain within the user's specified slippage limit."
+    },
+    {
+        "id": "SG007",
+        "category": "time_manipulation",
+        "title": "Timestamp Dependence",
+        "description": "Block timestamps have limited miner or validator influence and should not be treated as precise or unpredictable time sources.",
+        "warning_signs": [
+            "Critical decisions based on exact timestamps",
+            "Timestamp-based randomness",
+            "Very narrow time conditions"
+        ],
+        "secure_pattern": "Use timestamps only for approximate time conditions and allow reasonable tolerance.",
+        "remediation": "Avoid relying on exact timestamps for critical fairness or randomness decisions.",
+        "example": "Use block.timestamp with an appropriate time tolerance for time-based conditions."
+    },
+    {
+        "id": "SG008",
+        "category": "unchecked_low_calls",
+        "title": "Low-Level Call Safety",
+        "description": "Low-level calls return a success value that must be checked to detect failed external interactions.",
+        "warning_signs": [
+            "call without checking its returned success value",
+            "delegatecall without checking its result",
+            "Ignored low-level call return values"
+        ],
+        "secure_pattern": "Always check the success value returned by low-level calls and handle failure explicitly.",
+        "remediation": "Require successful execution or implement an appropriate failure-handling mechanism.",
+        "example": "(bool success, ) = target.call(data); require(success, 'Call failed');"
+    }
+]
