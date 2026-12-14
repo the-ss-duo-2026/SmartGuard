@@ -5,6 +5,7 @@ from modules.loader import load_smartguard_components
 from modules.analyzer import analyze_smart_contract
 from modules.gas_analysis import analyze_gas
 from modules.reentrancy_analysis import analyze_reentrancy_patterns
+from modules.ui import apply_smartguard_theme
 
 
 # Page configuration
@@ -13,6 +14,8 @@ st.set_page_config(
     page_icon="🛡️",
     layout="wide"
 )
+
+apply_smartguard_theme()
 
 
 # Application heading
