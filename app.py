@@ -84,7 +84,17 @@ if st.button("🔍 Analyze Contract", type="primary"):
                     top_n=10
                 )
 
+                # Ensure reentrancy findings are calculated for this submission
+                report["reentrancy_findings"] = analyze_reentrancy_patterns(
+                    solidity_code
+                )
+
+                # Store the exact source used for this analysis
+                st.session_state["smartguard_analyzed_code"] = solidity_code
                 st.session_state["smartguard_report"] = report
+
+                # Clear gas results from any previously analyzed contract
+                st.session_state.pop("smartguard_gas_report", None)
 
                 st.success("Analysis completed!")
 
@@ -133,13 +143,6 @@ if "smartguard_report" in st.session_state:
     st.subheader("4. Reentrancy Pattern Analysis")
 
     reentrancy_findings = report.get("reentrancy_findings", [])
-
-    # TEMPORARY DEBUG PANEL
-    with st.expander("Temporary Reentrancy Debug"):
-        direct_findings = analyze_reentrancy_patterns(solidity_code)
-        st.write("Submitted code length:", len(solidity_code))
-        st.write("Direct detection findings:", direct_findings)
-        st.write("Analyzer report findings:", reentrancy_findings)
 
     if reentrancy_findings:
 
