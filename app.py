@@ -30,20 +30,15 @@ st.write(
 # Load models and knowledge base
 @st.cache_resource
 def load_components():
-
     return load_smartguard_components()
 
 
 try:
-
     components = load_components()
-
     st.success("SmartGuard models and RAG knowledge base loaded successfully.")
 
 except Exception as error:
-
     st.error(f"Unable to load SmartGuard components: {error}")
-
     st.stop()
 
 
@@ -58,7 +53,6 @@ uploaded_file = st.file_uploader(
 default_code = ""
 
 if uploaded_file is not None:
-
     default_code = uploaded_file.getvalue().decode(
         "utf-8",
         errors="replace"
@@ -77,15 +71,12 @@ solidity_code = st.text_area(
 if st.button("🔍 Analyze Contract", type="primary"):
 
     if not solidity_code.strip():
-
         st.warning("Please upload a Solidity file or paste some code.")
 
     else:
-
         with st.spinner("Analyzing your smart contract..."):
 
             try:
-
                 report = analyze_smart_contract(
                     solidity_code,
                     components,
@@ -97,7 +88,6 @@ if st.button("🔍 Analyze Contract", type="primary"):
                 st.success("Analysis completed!")
 
             except Exception as error:
-
                 st.error(f"Analysis failed: {error}")
 
 
@@ -110,6 +100,7 @@ if "smartguard_report" in st.session_state:
 
     st.header("📊 Analysis Results")
 
+    # 1. Vulnerability Detection
     st.subheader("1. Vulnerability Detection")
 
     detection = report["detection"]
@@ -121,6 +112,7 @@ if "smartguard_report" in st.session_state:
         f"{detection['vulnerability_probability']:.2%}"
     )
 
+    # 2. Vulnerability Classification
     st.subheader("2. Vulnerability Classification")
 
     st.dataframe(
@@ -128,6 +120,7 @@ if "smartguard_report" in st.session_state:
         use_container_width=True
     )
 
+    # 3. Vulnerable Line Localization
     st.subheader("3. Vulnerable Line Localization")
 
     st.dataframe(
@@ -135,7 +128,55 @@ if "smartguard_report" in st.session_state:
         use_container_width=True
     )
 
-    st.subheader("4. RAG Security Recommendations")
+    # 4. Reentrancy Pattern Analysis
+    st.subheader("4. Reentrancy Pattern Analysis")
+
+    reentrancy_findings = report.get("reentrancy_findings", [])
+
+    if reentrancy_findings:
+
+        st.warning(
+            "Suspicious external-call and state-update ordering detected. "
+            "Manual security review is recommended."
+        )
+
+        for finding in reentrancy_findings:
+
+            with st.expander(
+                f"⚠️ {finding['function']} — "
+                f"Call at line {finding['call_line']}"
+            ):
+
+                st.write("Severity:", finding["severity"])
+
+                st.write("Function:", finding["function"])
+
+                st.write("External call line:", finding["call_line"])
+
+                st.code(finding["call_code"], language="solidity")
+
+                st.write("Later state updates:")
+
+                for line_number, code in finding["later_state_updates"]:
+                    st.write(f"Line {line_number}:")
+                    st.code(code, language="solidity")
+
+                st.info(finding["message"])
+
+    else:
+
+        st.success(
+            "No suspicious external-call-before-state-update "
+            "pattern was identified by the reentrancy heuristic."
+        )
+
+    st.caption(
+        "This is a heuristic pattern check, not proof that a contract "
+        "is vulnerable or secure. It does not cover every form of reentrancy."
+    )
+
+    # 5. RAG Security Recommendations
+    st.subheader("5. RAG Security Recommendations")
 
     if report["rag_recommendations"]:
 
@@ -145,20 +186,29 @@ if "smartguard_report" in st.session_state:
 
                 st.write("Category:", recommendation["category"])
 
-                st.write("Similarity:", f"{recommendation['similarity']:.3f}")
+                st.write(
+                    "Similarity:",
+                    f"{recommendation['similarity']:.3f}"
+                )
 
-                st.write("Secure Pattern:", recommendation["secure_pattern"])
+                st.write(
+                    "Secure Pattern:",
+                    recommendation["secure_pattern"]
+                )
 
-                st.write("Remediation:", recommendation["remediation"])
+                st.write(
+                    "Remediation:",
+                    recommendation["remediation"]
+                )
 
     else:
 
         st.info("No RAG recommendations were retrieved.")
 
-    st.subheader("5. Review Warnings")
+    # 6. Review Warnings
+    st.subheader("6. Review Warnings")
 
     for warning in report["review_warnings"]:
-
         st.warning(warning)
 
     st.caption(
@@ -172,7 +222,7 @@ if "smartguard_report" in st.session_state:
 
 st.divider()
 
-st.subheader("6. Smart Contract Gas Analysis")
+st.subheader("7. Smart Contract Gas Analysis")
 
 st.write(
     "Compile and deploy your Solidity contract on a local test blockchain "
@@ -182,15 +232,12 @@ st.write(
 if st.button("⛽ Analyze Gas Consumption"):
 
     if not solidity_code.strip():
-
         st.warning("Please provide Solidity code first.")
 
     else:
-
         with st.spinner("Compiling, deploying and measuring gas..."):
 
             try:
-
                 gas_reports = analyze_gas(solidity_code)
 
                 st.session_state["smartguard_gas_report"] = gas_reports
@@ -198,7 +245,6 @@ if st.button("⛽ Analyze Gas Consumption"):
                 st.success("Gas analysis completed!")
 
             except Exception as error:
-
                 st.error(f"Gas analysis failed: {error}")
 
 

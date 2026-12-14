@@ -5,6 +5,7 @@ from modules.localization import localize_vulnerable_lines
 from modules.security_features import extract_security_features
 from modules.rag import retrieve_security_guidance
 from modules.review import generate_review_warnings
+from modules.reentrancy_analysis import analyze_reentrancy_patterns
 
 
 def analyze_smart_contract(solidity_code, components, top_n=10):
@@ -39,11 +40,15 @@ def analyze_smart_contract(solidity_code, components, top_n=10):
         top_n=top_n
     )
 
-    # 4. RAG-based Security Recommendations
+    # 4. Reentrancy Pattern Analysis
+    reentrancy_findings = analyze_reentrancy_patterns(
+        solidity_code
+    )
+
+    # 5. RAG-based Security Recommendations
     rag_recommendations = []
 
     for category in detected_categories:
-
         guidance = retrieve_security_guidance(
             category.replace("_", " ") + " smart contract security",
             components["knowledge_base"],
@@ -55,16 +60,17 @@ def analyze_smart_contract(solidity_code, components, top_n=10):
         if guidance and guidance[0]["similarity"] >= 0.05:
             rag_recommendations.extend(guidance)
 
-    # 5. Combine results
+    # 6. Combine results
     report = {
         "detection": detection,
         "classification": classification,
         "detected_categories": detected_categories,
         "localization": localization,
+        "reentrancy_findings": reentrancy_findings,
         "rag_recommendations": rag_recommendations
     }
 
-    # 6. Generate review warnings
+    # 7. Generate review warnings
     report["review_warnings"] = generate_review_warnings(report)
 
     return report
