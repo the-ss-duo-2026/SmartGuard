@@ -311,3 +311,191 @@ if "smartguard_gas_report" in st.session_state:
         "tested automatically. Functions requiring specific state, "
         "arguments or ETH may be skipped or fail."
     )
+
+
+# ============================================================
+# 8. BEFORE VS AFTER SECURITY AND GAS COMPARISON
+# ============================================================
+
+st.divider()
+st.subheader("8. Before vs After Comparison")
+
+st.write(
+    "Compare an original Solidity contract with its corrected version "
+    "to evaluate changes in security findings and gas consumption."
+)
+
+before_code = st.text_area(
+    "Original / Before Solidity Contract",
+    height=250,
+    key="comparison_before_code",
+    placeholder="Paste the original Solidity contract here..."
+)
+
+after_code = st.text_area(
+    "Corrected / After Solidity Contract",
+    height=250,
+    key="comparison_after_code",
+    placeholder="Paste the corrected Solidity contract here..."
+)
+
+if st.button("Compare Before vs After", type="primary"):
+
+    if not before_code.strip() or not after_code.strip():
+        st.warning("Please provide both Solidity contracts.")
+
+    else:
+        try:
+            with st.spinner("Analyzing both contracts..."):
+
+                before_report = analyze_smart_contract(
+                    before_code, components, top_n=10
+                )
+
+                after_report = analyze_smart_contract(
+                    after_code, components, top_n=10
+                )
+
+                before_gas = analyze_gas(before_code)
+                after_gas = analyze_gas(after_code)
+
+                st.session_state["comparison_results"] = {
+                    "before_report": before_report,
+                    "after_report": after_report,
+                    "before_gas": before_gas,
+                    "after_gas": after_gas
+                }
+
+            st.success("Before vs After comparison completed!")
+
+        except Exception as error:
+            st.error(f"Comparison failed: {error}")
+
+
+if "comparison_results" in st.session_state:
+
+    results = st.session_state["comparison_results"]
+
+    before_report = results["before_report"]
+    after_report = results["after_report"]
+    before_gas = results["before_gas"]
+    after_gas = results["after_gas"]
+
+    st.markdown("### Security Comparison")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.markdown("#### Before")
+        st.write(
+            "Prediction:",
+            before_report["detection"].get("prediction", "See full report")
+        )
+        st.write(
+            "Detected categories:",
+            before_report["detected_categories"]
+        )
+        st.write(
+            "Reentrancy findings:",
+            len(before_report.get("reentrancy_findings", []))
+        )
+
+    with col2:
+        st.markdown("#### After")
+        st.write(
+            "Prediction:",
+            after_report["detection"].get("prediction", "See full report")
+        )
+        st.write(
+            "Detected categories:",
+            after_report["detected_categories"]
+        )
+        st.write(
+            "Reentrancy findings:",
+            len(after_report.get("reentrancy_findings", []))
+        )
+
+    st.markdown("### Gas Comparison")
+
+    for index, before_item in enumerate(before_gas):
+
+        matching_after = next(
+            (
+                item for item in after_gas
+                if item["contract_name"] == before_item["contract_name"]
+            ),
+            None
+        )
+
+        if matching_after is None:
+            st.info(
+                f"No matching contract found for {before_item['contract_name']}."
+            )
+            continue
+
+        st.markdown(f"#### Contract: {before_item['contract_name']}")
+
+        before_deployment = before_item["deployment_gas"]
+        after_deployment = matching_after["deployment_gas"]
+
+        col1, col2, col3 = st.columns(3)
+
+        col1.metric("Before Deployment Gas", f"{before_deployment:,}")
+        col2.metric("After Deployment Gas", f"{after_deployment:,}")
+
+        deployment_change = before_deployment - after_deployment
+
+        col3.metric(
+            "Deployment Gas Saved",
+            f"{deployment_change:,}",
+            delta=f"{deployment_change:,}"
+        )
+
+        before_functions = {
+            item["function"]: item
+            for item in before_item["function_results"]
+        }
+
+        after_functions = {
+            item["function"]: item
+            for item in matching_after["function_results"]
+        }
+
+        function_comparison = []
+
+        for function_name in sorted(
+            set(before_functions) & set(after_functions)
+        ):
+
+            old = before_functions[function_name]
+            new = after_functions[function_name]
+
+            if old["gas_used"] is None or new["gas_used"] is None:
+                continue
+
+            saved = old["gas_used"] - new["gas_used"]
+
+            function_comparison.append({
+                "Function": function_name,
+                "Before Gas": old["gas_used"],
+                "After Gas": new["gas_used"],
+                "Gas Saved": saved
+            })
+
+        if function_comparison:
+            st.dataframe(
+                function_comparison,
+                use_container_width=True
+            )
+        else:
+            st.info(
+                "No matching successful function measurements available."
+            )
+
+    st.warning(
+        "Comparison is experimental. A lower ML prediction or fewer findings "
+        "does not prove that a contract is secure. Gas comparisons are valid "
+        "only when compiler settings, inputs, state and execution conditions "
+        "are equivalent. Review skipped functions and manually audit both "
+        "contracts."
+    )

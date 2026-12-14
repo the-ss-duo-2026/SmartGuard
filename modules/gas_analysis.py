@@ -75,27 +75,49 @@ def deploy_contract(w3, contract_data):
     return deployed_contract, receipt
 
 
+
 def measure_function_gas(w3, contract):
     account = w3.eth.accounts[0]
     results = []
 
-    for item in contract.abi:
-        if item.get("type") != "function":
-            continue
+    functions = [
+        item for item in contract.abi
+        if item.get("type") == "function"
+        and not item.get("inputs", [])
+        and item.get("stateMutability") not in ["view", "pure"]
+    ]
 
+    # Phase 1: Prepare contract state using payable functions.
+    # This allows functions such as withdraw() to have funds available.
+    for item in functions:
+        if item.get("stateMutability") == "payable":
+            try:
+                function = getattr(
+                    contract.functions, item["name"]
+                )()
+
+                function.transact({
+                    "from": account,
+                    "value": w3.to_wei(1, "ether")
+                })
+
+            except Exception:
+                pass
+
+    # Phase 2: Measure function execution gas.
+    for item in functions:
         name = item["name"]
-        inputs = item.get("inputs", [])
         mutability = item.get("stateMutability", "")
-
-        if inputs or mutability in ["view", "pure"]:
-            continue
 
         try:
             function = getattr(contract.functions, name)()
 
-            transaction = function.transact({
-                "from": account
-            })
+            transaction_params = {"from": account}
+
+            if mutability == "payable":
+                transaction_params["value"] = w3.to_wei(1, "ether")
+
+            transaction = function.transact(transaction_params)
 
             receipt = w3.eth.wait_for_transaction_receipt(transaction)
 
