@@ -128,7 +128,7 @@ if "smartguard_report" in st.session_state:
 
     st.dataframe(
         report["classification"],
-        use_container_width=True
+        width="stretch"
     )
 
     # 3. Vulnerable Line Localization
@@ -136,7 +136,7 @@ if "smartguard_report" in st.session_state:
 
     st.dataframe(
         report["localization"],
-        use_container_width=True
+        width="stretch"
     )
 
     # 4. Reentrancy Pattern Analysis
@@ -414,7 +414,7 @@ if "smartguard_gas_report" in st.session_state:
 
             st.dataframe(
                 function_results,
-                use_container_width=True
+                width="stretch"
             )
 
         else:
@@ -607,7 +607,7 @@ if "comparison_results" in st.session_state:
         if function_comparison:
             st.dataframe(
                 function_comparison,
-                use_container_width=True
+                width="stretch"
             )
         else:
             st.info(

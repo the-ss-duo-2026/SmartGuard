@@ -2,13 +2,8 @@ import json
 import os
 import shutil
 import subprocess
-import solcx
-from solcx.install import get_executable
-import solcx
-from solcx.install import get_executable
 import tempfile
 from pathlib import Path
-
 import solcx
 from solcx.install import get_executable
 
